@@ -84,6 +84,48 @@ export function formEntriesCtes({ sourceLanguage, formCondition }) {
     )`;
 }
 
+// Entries of one lemma are otherwise listed by part of speech, alphabetically,
+// which put «на» the interjection ("here you go!") before «на» the preposition.
+// For these words the reading the stories use comes first. Only the order changes:
+// every entry is still shown. Add a word here when its first entry misleads.
+const LEADING_READINGS = new Map([
+  ["на", "preposition"],
+  ["до", "preposition"],
+  ["за", "preposition"],
+  ["після", "preposition"],
+  ["по", "preposition"],
+  ["о", "preposition"],
+  ["об", "preposition"],
+  ["перед", "preposition"],
+  ["під", "preposition"],
+  ["проти", "preposition"],
+  ["дуже", "adverb"],
+  ["ніколи", "adverb"],
+  ["весь", "pronoun"],
+  ["хто", "pronoun"],
+  ["вікно", "noun"],
+  ["земля", "noun"],
+  ["раз", "noun"],
+  ["свято", "noun"],
+  ["сонце", "noun"],
+]);
+
+// Moves the leading reading to the front of its own lemma's entries. Lemmas keep
+// their order, so a word form never jumps ahead of the word itself.
+function leadingReadingFirst(entries) {
+  const lemmaOrder = new Map();
+  entries.forEach((entry) => {
+    if (!lemmaOrder.has(entry.normalizedLemma)) lemmaOrder.set(entry.normalizedLemma, lemmaOrder.size);
+  });
+  const isLeading = (entry) => LEADING_READINGS.get(entry.normalizedLemma) === entry.partOfSpeech;
+  const isLetter = (entry) => entry.partOfSpeech === "character";
+  return entries.toSorted((left, right) => (
+    Number(isLetter(left)) - Number(isLetter(right))
+    || lemmaOrder.get(left.normalizedLemma) - lemmaOrder.get(right.normalizedLemma)
+    || Number(isLeading(right)) - Number(isLeading(left))
+  ));
+}
+
 const GRAMMAR_FEATURES = Object.freeze({
   case: ["nominative", "genitive", "dative", "accusative", "instrumental", "locative", "vocative"],
   number: ["singular", "plural"],
@@ -349,7 +391,7 @@ export async function lookupDictionaryWord(
     }
   }
 
-  const entries = mergeDuplicateEntries([...lexemes.values()])
+  const entries = leadingReadingFirst(mergeDuplicateEntries([...lexemes.values()]))
     .filter((entry) => entry.translations.length)
     .map(({ id: _id, ...entry }) => ({
       ...entry,

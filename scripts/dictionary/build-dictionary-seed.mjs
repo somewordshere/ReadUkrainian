@@ -373,6 +373,18 @@ function getEntryForms(entry, wantedWords) {
   return analysesByForm;
 }
 
+// Wiktionary nests meanings under a label: glosses ["[with locative]", "on, at"].
+// The label alone translates nothing (it was all «на» showed until 1.16), so the
+// meaning under it is taken, and a label with no meaning is dropped.
+const GLOSS_LABEL = /^\[[^\]]*\]:?$/u;
+
+function getSenseGloss(sense) {
+  return (Array.isArray(sense.glosses) ? sense.glosses : [])
+    .filter((gloss) => typeof gloss === "string")
+    .map((gloss) => gloss.trim())
+    .find((gloss) => gloss && !GLOSS_LABEL.test(gloss)) || "";
+}
+
 function getEntrySenses(entry, cleanGloss = (gloss) => gloss) {
   return (Array.isArray(entry.senses) ? entry.senses : [])
     .filter((sense) => (
@@ -384,7 +396,7 @@ function getEntrySenses(entry, cleanGloss = (gloss) => gloss) {
       // Raw extracts have no postprocessor IDs. Namespace a deterministic
       // semantic identity; existing postprocessed IDs remain unchanged.
       sourceId: typeof sense.id === "string" ? sense.id : `raw:${hashId("entry", JSON.stringify([entry.lang, entry.lang_code, entry.word, entry.pos, entry.etymology_number ?? null, sense.glosses, compactTags(sense.tags)]))}`,
-      translation: typeof sense.glosses?.[0] === "string" ? cleanGloss(sense.glosses[0].trim()) : "",
+      translation: cleanGloss(getSenseGloss(sense)),
       tags: compactTags(sense.tags),
     }))
     .filter((sense) => sense.sourceId && sense.translation)
