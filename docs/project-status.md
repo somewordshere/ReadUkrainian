@@ -1,5 +1,20 @@
 # Read Ukrainian — project status
 
+## 1.16 — the most used words (prepared 2026-11-29, not published)
+
+Dictionary release; no story or quiz change. `0044_common_words.sql` is built from
+`data/dictionary/common-words.json` by `scripts/dictionary/build-common-words.mjs`.
+- **English.** The builder kept only the first line of a nested Wiktionary meaning, so «на», «за»,
+  «по», «під» and «над» showed labels such as "[with accusative]". They have real meanings now, and
+  the builder reads the meaning under the label. Homographs the stories never use («сім'я» seed,
+  «хліб» grain, «приклад» butt…) are hidden (`review_status` pending), not deleted.
+- **Order.** `LEADING_READINGS` in `functions/_shared/dictionary.js` lists the reading the stories
+  use first; entries of one lemma were ordered alphabetically by part of speech.
+- **German and Polish.** 97 German and 23 Polish entries for the most used words without one. German
+  now covers 78.1% of running words (was 56.9%), Polish 93.2% (was 89.9%).
+
+Not done: no German or Polish speaker has checked the new entries.
+
 ## 1.15 — saved words, beta badge (2026-10-16)
 
 Code-only release; no migration, content or dictionary change.
